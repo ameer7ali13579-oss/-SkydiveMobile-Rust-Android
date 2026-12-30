@@ -1,0 +1,42 @@
+name: Import project source archive
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "SkydiveMobile-Rust-Android.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Extract source files
+        run: |
+          mkdir -p /tmp/skydive-source
+          unzip -q SkydiveMobile-Rust-Android.zip -d /tmp/skydive-source
+          test -f /tmp/skydive-source/app/build.gradle.kts
+          test -f /tmp/skydive-source/skydive-core/Cargo.toml
+          cp -a /tmp/skydive-source/. .
+          rm -rf /tmp/skydive-source
+          rm -f SkydiveMobile-Rust-Android.zip
+
+      - name: Commit extracted project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+            exit 0
+          fi
+          git commit -m "Publish Skydive Mobile Android and Rust source"
+          git push
